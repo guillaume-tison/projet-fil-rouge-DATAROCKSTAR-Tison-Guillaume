@@ -15,7 +15,7 @@ def load_view():
 
     st.markdown(
         """
-        Bienvenue sur votre projet d'analyse de données / Data Science. Cette page d'accueil est conçue pour :
+        Bienvenue sur mon projet d'analyse de données / Data Science. Cette page d'accueil est conçue pour :
 
         - Accueillir le visiteur de votre projet.
         - Expliquer l'objectif, les ambitions du projet et la raison pour laquelle vous le menez.

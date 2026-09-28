@@ -2,7 +2,7 @@ import json
 
 import streamlit as st
 
-from src.views import home, dataset, analysis, conclusion, login, logout
+from src.views import home, dataset, analysis, conclusion, login, logout, test
 from src.router import get_route, redirect
 import utils as utl
 
@@ -29,6 +29,8 @@ def navigation():
         dataset.load_view()
     elif route == "/dataset":
         dataset.load_view()
+    elif route == "/test":
+        test.load_view()
     elif route == "/analysis":
         analysis.load_view()
     elif route == "/conclusion":

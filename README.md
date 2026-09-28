@@ -35,7 +35,7 @@ Exécutez les commandes suivantes, dans l'ordre :
 
 - Pour installer les librairies utiles et initialiser la base de données : 
     ```
-    pip install --update pip
+    pip install --upgrade pip
     pip install -r requirements.txt
     python3 setup.py
     ```
