@@ -1,56 +1,14 @@
+"""Bilan honnête des résultats et limites de généralisation."""
 import streamlit as st
 
 
-def load_view():
-    """Vue de conclusion
-
-    Cette page est dédiée à la synthèse de vos résultats dans le but de préparer la
-    remise finale (notebook, code, rapport). Elle reste une aide ; adaptez le
-    contenu selon le projet.
-    """
-
-    st.set_page_config(page_title="Conclusion", layout="wide")
-
-    st.title("Conclusion — Synthèse et recommandations")
-
-    st.markdown(
-        """
-        ## Résumé rapide
-
-        Rappelez brièvement :
-
-        - l'objectif principal de votre projet (question à laquelle vous répondez),
-        - les jeux de données utilisés,
-        - les étapes majeures (prétraitement, analyses, modèles testés),
-        - les résultats principaux (métriques, observations clés).
-
-        Exemple synthétique :
-        > Objectif : prédire la variable Y. Jeux de données : `data/xxx.csv`.
-        > Méthodologie : nettoyage, features engineering, modèle X (score : 0.82).
-        """
-    )
-
-    st.subheader("Principales découvertes")
-    st.markdown(
-        """
-        - Indiquez 3 points clés que vous retenez de vos analyses.
-        - Mentionnez les relations importantes entre variables (corrélations, effets observés).
-        - Précisez les limites de vos conclusions (biais, données manquantes, taille d'échantillon).
-        """
-    )
-
-    st.subheader("Limites et sources d'incertitude")
-    st.markdown(
-        """
-        - Décrivez brièvement les limitations méthodologiques.
-        - Proposez des moyens d'atténuer ces limites (plus de données, validations supplémentaires, méthodes robustes).
-        """
-    )
-
-    st.subheader("Recommandations et prochaines étapes")
-    st.markdown(
-        """
-        - Recommandation opérationnelle : que conseilleriez‑vous à un utilisateur / décideur ?
-        - Prochaines étapes techniques : nouvelles features, tests, déploiement, monitoring.
-        """
-    )
+def load_view(data, bundle, report):
+    st.title('Conclusion et limites')
+    st.markdown('Le projet transforme des mesures de capteurs en **score de panne**, puis en **alerte**. La comparaison des modèles et le réglage du seuil sont séparés du test final.')
+    st.subheader('Ce que les résultats démontrent')
+    st.write('Une capacité de discrimination sur le sous-ensemble de test de ce dataset, avec un compromis explicite entre pannes manquées et fausses alertes.')
+    st.subheader('Ce qui reste à valider')
+    st.markdown('- Origine des données, unités et signification précise des codes.\n- Indépendance des observations et généralisation à de nouvelles machines.\n- Moment des mesures par rapport à la panne.\n- Calibration des probabilités si on veut interpréter les scores comme des risques chiffrés.\n- Compromis métier entre pannes manquées et fausses alertes.')
+    st.warning('Le test final a été consulté. Toute optimisation guidée par ses résultats nécessitera de nouvelles données pour une évaluation indépendante.')
+    with st.expander('Questions pour préparer l’oral'):
+        st.markdown('**Pourquoi exclure fail de X ?** Pour ne pas donner la réponse au modèle.\n\n**Pourquoi trois ensembles ?** Pour apprendre, régler le seuil et évaluer sur des observations distinctes.\n\n**Pourquoi F2 ?** Pour privilégier le rappel sans ignorer les fausses alertes.\n\n**Pourquoi entraîner hors Streamlit ?** Pour éviter un apprentissage à chaque interaction et garder un modèle figé.')

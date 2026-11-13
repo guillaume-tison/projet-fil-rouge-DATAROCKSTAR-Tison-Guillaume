@@ -1,25 +1,21 @@
+"""Présentation du problème et du protocole d'évaluation."""
 import streamlit as st
 
-def load_view():
-    """Vue de la page d'accueil du projet
 
-    Objectifs :
-    - Présenter rapidement le projet et sa structure.
-    - Donner des actions claires (explorer les données, analyses, objectifs).
-    - Indiquer les bonnes pratiques et commandes pour démarrer.
-    """
-
-    st.set_page_config(page_title="Accueil", layout="wide")
-
-    st.title("Accueil — Projet d'analyse de données")
-
-    st.markdown(
-        """
-        Bienvenue sur mon projet d'analyse de données / Data Science. Cette page d'accueil est conçue pour :
-
-        - Accueillir le visiteur de votre projet.
-        - Expliquer l'objectif, les ambitions du projet et la raison pour laquelle vous le menez.
-        - Eventuellement vous présenter brièvement.
-        - Ce que vous jugerez bon de documenter pour introduire le projet.
-        """
-    )
+def load_view(data, bundle, report):
+    st.title('Détecter les pannes à partir des capteurs')
+    st.markdown('Analyser neuf mesures pour distinguer **fonctionnement normal** et **panne**.')
+    first, second, third = st.columns(3)
+    first.metric('Observations après nettoyage', len(data))
+    second.metric('Variables explicatives', 9)
+    third.metric('Modèle retenu', bundle['nom_modele'])
+    st.subheader('De la mesure à la décision')
+    st.markdown('1. Saisir les mesures ou importer un CSV.\n2. Calculer un score de panne.\n3. Comparer ce score au seuil fixé sur validation.')
+    st.info('Le seuil retenu est de {:.1%}. Une absence d’alerte ne garantit pas une absence de panne.'.format(bundle['seuil']))
+    st.subheader('Un protocole en trois ensembles')
+    st.table({'Ensemble': ['Entraînement', 'Validation', 'Test final'],
+              'Observations': [len(report['split'][key]) for key in ['train', 'validation', 'test']],
+              'Rôle': ['Comparer les modèles en CV 5 plis', 'Choisir le seuil', 'Évaluer le modèle et le seuil figés']})
+    st.warning('Ce dataset ne contient ni dates ni identifiants machines. Il ne permet pas de démontrer une prédiction de panne à sept jours, ni une généralisation à de nouvelles machines.')
+    with st.expander('Comprendre le code pour la présentation'):
+        st.markdown('**Modèle** : données et calcul des prédictions. **Contrôleur** : chargement des ressources. **Vue** : affichage Streamlit. `src/train.py` effectue l’apprentissage séparément.')

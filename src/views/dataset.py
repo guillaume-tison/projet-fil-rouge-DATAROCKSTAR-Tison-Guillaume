@@ -1,49 +1,32 @@
-# Vue `dataset` (View dans MVC)
-
-# Cette view est responsable uniquement de l'affichage. Elle appelle le controller
-# pour obtenir des données prêtes à être affichées et ne comporte pas de logique
-# métier lourde.
-
+"""Exploration limitée au jeu d'entraînement pour garder le test à l'écart."""
+import matplotlib.pyplot as plt
+import seaborn as sns
 import streamlit as st
-from src.controllers.dataset_controller import DatasetController
+from src.models.failure import FEATURES, DESCRIPTIONS
 
-def load_view():
-    """Vue de description du jeu de données
-    
-    Charge et affiche la page de présentation du Dataset en respectant MVC.
 
-    La vue :
-    - appelle le controller pour récupérer les données,
-    - affiche des textes et des actions (boutons),
-    - présente des visualisations préparées par le controller.
-    """
-
-    st.set_page_config(page_title="Jeu de données", layout="wide")
-
-    st.title("Jeu de données du projet")
-
-    # Instancier / utiliser le controller pour obtenir le dataset
-    controller = DatasetController()
-    df = controller.get_dataset() # Appel au controller (c'est lui qui gère la logique métier)
-
-    st.subheader("Aperçu des données")
-    st.markdown(
-        """
-        Ce projet utilise un jeu de données des matchs disputés par Roger Federer de 1998 à 2003.
-        
-        Il est public et disponible gratuitement sur https://github.com/ipython-books/cookbook-2nd-data/blob/master/federer.csv?raw=true.
-        """
-    )
-
-    # Afficher un aperçu des données via le controller
-    st.dataframe(df.head(10))
-
-    # Afficher un résumé statistique préparé par le controller
-    st.subheader("Statistiques descriptives")
-    summary = controller.get_summary(df)
-    st.dataframe(summary)
-
-    # Visualisation fournie par le controller
-    st.subheader("Visualisation : événements par année")
-    fig = controller.plot_counts_by_year(df)
+def load_view(data, bundle, report):
+    st.title('Comprendre les données')
+    train = data.loc[report['split']['train']]  # Utiliser les indices sauvegardés par l'entraînement.
+    st.caption('Graphiques et tableau calculés uniquement sur l’entraînement. CSV initial : 944 lignes ; un doublon exact retiré.')
+    st.dataframe(train, use_container_width=True)
+    with st.expander('Dictionnaire des variables'):
+        st.table({'Variable': list(DESCRIPTIONS), 'Description': list(DESCRIPTIONS.values())})
+        st.write('fail : 0 = sans panne, 1 = panne. Unités et encodages non documentés ; tempMode est traité comme numérique dans cette version.')
+    left, right = st.columns(2)
+    with left:
+        st.subheader('Répartition de la cible')
+        st.bar_chart(train['fail'].value_counts().rename(index={0: 'Sans panne', 1: 'Panne'}))
+    with right:
+        variable = st.selectbox('Capteur à explorer', FEATURES)
+        fig, ax = plt.subplots(figsize=(6, 3))
+        sns.histplot(data=train, x=variable, hue='fail', bins=15, element='step', ax=ax)
+        ax.set_title('Distribution selon la classe')
+        st.pyplot(fig)
+        plt.close(fig)  # Libérer la figure après chaque interaction.
+    st.subheader('Corrélations')
+    fig, ax = plt.subplots(figsize=(10, 6))
+    sns.heatmap(train.corr(), annot=True, fmt='.2f', cmap='vlag', center=0, ax=ax)
     st.pyplot(fig)
+    plt.close(fig)
+    st.caption('Une corrélation décrit une association ; elle ne démontre pas une cause de panne.')

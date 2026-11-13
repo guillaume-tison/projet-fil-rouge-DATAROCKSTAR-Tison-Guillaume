@@ -1,42 +1,14 @@
-name: Pipeline CI/CD
-
-on:
-  push:
-    # Déclenche sur chaque push (peut être restreint à certaines branches si nécessaire)
-    branches: [ "**" ]
-
+name: Tests du projet
+on: [push, pull_request]
 jobs:
-  build:
+  tests:
     runs-on: ubuntu-latest
-
     steps:
-    - name: Vérifier le dépôt
-      uses: actions/checkout@v2
-
-    - name: Configurer Python
-      uses: actions/setup-python@v2
-      with:
-        python-version: '3.x'
-
-    - name: Installer les dépendances
-      run: |
-        python -m pip install --upgrade pip
-        pip install pylint
-
-    - name: Initialiser la base de données
-      run: python setup.py
-
-    - name: Exécuter le test unitaire
-      run: python -m unittest discover -s tests
-
-    - name: Vérifier la qualité du code avec PyLint
-      run: pylint --exit-zero *.py
-
-    - name: Build de l'image Docker (si Dockerfile présent)
-      run: |
-        if [ -f Dockerfile ]; then
-          echo "Dockerfile trouvé, lancement du build..."
-          docker build -t myimage .
-        else
-          echo "Aucun Dockerfile trouvé, étape de build Docker ignorée."
-        fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installer les dépendances
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Exécuter les tests
+        run: python -m pytest -q

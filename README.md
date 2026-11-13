@@ -1,50 +1,63 @@
-# Projet Streamlit : Template de démarrage
+# Détection de panne — Guillaume Tison
+Application Streamlit commentée, intégrée à la structure MVC du projet fil rouge.
 
-## Auteurs
+## Démarrage sous Windows / VS Code
+Ouvrir **le dossier extrait contenant main.py** dans VS Code, puis son terminal.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run main.py
+```
+Python 3.12 doit être installé ; à défaut, utiliser `py -m venv .venv` avec une version compatible.
+Ouvrir l'adresse locale affichée par Streamlit, généralement http://localhost:8501.
+Aucune activation PowerShell n'est nécessaire avec ces commandes.
 
-*Marouan K. : marouan@datarockstars.ai*
+## Linux / macOS
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run main.py
+```
 
-*Bilel O. : bilel@datarockstars.ai*
+## Entraînement et tests
+Un modèle et son rapport sont fournis. Ils sont chargés au démarrage, sans apprentissage.
+Si le CSV ou la version de scikit-learn change, réentraîner dans le même environnement que Streamlit :
+```powershell
+.\.venv\Scripts\python.exe -m src.train
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+```
+Le temps dépend du processeur ; quelques dizaines de secondes à quelques minutes. Aucun GPU nécessaire.
 
-*Matis C. : matis@datarockstars.ai*
+## Parcours de démonstration
+1. Présentation : objectif, protocole et limites.
+2. Données : exploration du jeu d'entraînement.
+3. Performances : comparaison CV, seuil et test final.
+4. Détection : formulaire ou CSV ; téléchargement des résultats.
+5. Conclusion : portée réelle des résultats et questions pour l'oral.
 
-## Démarrage
+## Code à présenter
+- `main.py` : point d'entrée et navigation.
+- `src/models/failure.py` : validation des données et prédiction.
+- `src/controllers/failure_controller.py` : chargement et caches Streamlit.
+- `src/views/` : affichage des pages.
+- `src/train.py` : découpage, GridSearchCV, seuil, test et export.
+- `artifacts/` : modèle figé et rapport de son évaluation.
+- `notebooks/detection_pannes_commente.ipynb` : explications détaillées pas à pas.
+- `docs/PRESENTATION.md` : guide de lecture du code et de démonstration.
 
-- Naviguez jusqu'à ce dossier :
-  ```
-  cd projet-fil-rouge-{username_github}
-  ```
-- Vérifiez que vous voyez bien les fichiers de ce dépôt lorsque vous exécutez `ls`.
+## Données et limites
+944 observations initiales ; 1 doublon exact supprimé. 9 capteurs et cible `fail`.
+Entraînement ~60 % avec CV 5 plis ; validation ~20 % pour le seuil ; test ~20 %.
+Le modèle est choisi selon F2 CV ; le seuil selon F2 validation. Le test n'est pas utilisé pour ces choix.
+Les scores ne sont pas calibrés. Sans dates ni identifiants, pas de démonstration d'anticipation temporelle ni d'indépendance par machine. Les unités et encodages sont à clarifier.
+Les résultats du test ont été consultés : de nouvelles optimisations guidées par ces résultats nécessiteront une nouvelle évaluation indépendante.
 
-### MacOS / Linux
-
-- Dans le terminal, exécutez la commande suivante pour démarrer le projet : 
-  ```
-  bash setup.sh
-  ```
-  Vous n'aurez pas à le faire les prochaines fois.
-
-- Exécutez maintenant la commande suivante pour afficher le site crée à l'aide de Streamlit :
-  ```
-  bash run.sh
-  ```
-
-### Windows
-
-Exécutez les commandes suivantes, dans l'ordre :
-
-- Pour installer les librairies utiles et initialiser la base de données : 
-    ```
-    pip install --upgrade pip
-    pip install -r requirements.txt
-    python3 setup.py
-    ```
-
-- Pour lancer votre application Streamlit :
-    ```
-    streamlit run main.py
-    ```
-
-## Documentation
-
-Une documentation vous permettant de bien démarrer et de comprendre le code est mise à votre disposition dans le répertoire `docs` de ce même projet.
+## Intégration au squelette original
+Les pages d'exemple ont été remplacées. Le contrôleur de tennis est conservé mais n'est plus utilisé.
+Les anciens modules d'authentification, SQLite, routeur et styles sont conservés, mais hors du parcours de démonstration. L'ancien point d'entrée est archivé dans `docs/main_original.py`.
+La démonstration est **sans authentification** : ne pas y exposer de données confidentielles sur un serveur public.
+Ne pas publier `data/users.db` ni `session.json`. Le ZIP livré exclut ces données locales, inutilisées par la nouvelle application.
+Les anciens tests de base de données ont été rendus indépendants du fichier utilisateur.
+Aucune connexion à MLflow n'a été ajoutée dans cette version centrée sur la détection.
+Ne jamais charger un modèle joblib reçu d'une source non fiable.
