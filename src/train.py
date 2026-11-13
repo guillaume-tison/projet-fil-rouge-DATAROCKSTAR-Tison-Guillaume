@@ -10,18 +10,36 @@ import joblib
 import numpy as np
 import pandas as pd
 import sklearn
+import xgboost
+from xgboost import XGBClassifier
 from sklearn.model_selection import train_test_split, StratifiedKFold, GridSearchCV
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import (make_scorer, fbeta_score, precision_score, recall_score,
     accuracy_score, f1_score, roc_auc_score, average_precision_score, confusion_matrix)
 from sklearn.inspection import permutation_importance
 from src.models.failure import load_dataset, FEATURES, DATA_PATH, MODEL_PATH, REPORT_PATH
 
 SEED = 42  # Tirages reproductibles dans un même environnement.
+XGBOOST_OPTIONS = {
+    'objective': 'binary:logistic',
+    'eval_metric': 'logloss',
+    'tree_method': 'hist',
+    'random_state': SEED,
+    'n_jobs': 1,
+}
+XGBOOST_GRID = {
+    'n_estimators': [80, 160, 260],
+    'learning_rate': [0.03, 0.08, 0.15],
+    'max_depth': [2, 3, 5],
+    'min_child_weight': [1, 5],
+    'subsample': [0.8, 1.0],
+    'colsample_bytree': [0.8, 1.0],
+    'reg_lambda': [1.0, 5.0],
+}
 
 
 def train():
@@ -49,16 +67,11 @@ def train():
             Pipeline([('scaler', StandardScaler()),
                       ('modele', LogisticRegression(max_iter=2000, random_state=SEED))]),
             {'modele__C': [0.1, 1, 10], 'modele__class_weight': [None, 'balanced']}),
-        'Random Forest': (
-            RandomForestClassifier(n_estimators=150, random_state=SEED, n_jobs=1),
-            {'max_depth': [3, 6, None], 'min_samples_leaf': [2, 5],
-             'class_weight': [None, 'balanced']}),
+        'XGBoost': (XGBClassifier(**XGBOOST_OPTIONS), XGBOOST_GRID),
         'Gradient Boosting': (
             GradientBoostingClassifier(random_state=SEED),
             {'n_estimators': [80, 150], 'learning_rate': [0.05, 0.1], 'max_depth': [1, 2]}),
     }
-    # C règle la régularisation ; max_depth la profondeur ; min_samples_leaf la taille des feuilles.
-    # n_estimators règle le nombre d'arbres ; learning_rate leur contribution dans le boosting.
     rows, searches = [], {}
     for name, (model, grid) in configurations.items():
         search = GridSearchCV(model, grid, scoring=scoring, refit='f2', cv=cv,
@@ -74,8 +87,29 @@ def train():
                      'roc_auc_cv': float(results['mean_test_roc_auc'][i]),
                      'parametres': search.best_params_})
         print(name, 'terminé', flush=True)
-    winner = max(rows, key=lambda row: row['f2_cv'])  # Sélection sans regarder le test.
-    model = searches[winner['modele']].best_estimator_
+    # XGBoost est le modèle de détection demandé. Les autres scores servent de repères.
+    winner = next(row for row in rows if row['modele'] == 'XGBoost')
+    search = searches[winner['modele']]
+    model = search.best_estimator_
+    cv_results = pd.DataFrame(search.cv_results_)
+    best_candidates = cv_results.sort_values('rank_test_f2', kind='stable').head(10)
+    grid_results = {
+        'combinaisons': len(cv_results),
+        'plis': search.n_splits_,
+        'grille': XGBOOST_GRID,
+        'top': [
+            {
+                **row.params,
+                'rang': int(row.rank_test_f2),
+                'f2_cv': float(row.mean_test_f2),
+                'std_f2_cv': float(row.std_test_f2),
+                'f2_train': float(row.mean_train_f2),
+                'rappel_cv': float(row.mean_test_rappel),
+                'precision_cv': float(row.mean_test_precision),
+            }
+            for row in best_candidates.itertuples()
+        ],
+    }
     positive_column = list(model.classes_).index(1)
     validation_scores = model.predict_proba(X_val)[:, positive_column]
     threshold_rows = []
@@ -106,9 +140,9 @@ def train():
               'variables': FEATURES, 'plages': ranges, 'version_sklearn': sklearn.__version__,
               'data_sha256': checksum}
     report = {'modele': winner['modele'], 'seuil': threshold, 'seed': SEED,
-              'python': platform.python_version(), 'sklearn': sklearn.__version__,
+              'python': platform.python_version(), 'sklearn': sklearn.__version__, 'xgboost': xgboost.__version__,
               'data_sha256': checksum, 'split': split, 'comparaison': rows,
-              'seuils_validation': threshold_rows, 'metriques_test': metrics,
+              'seuils_validation': threshold_rows, 'grid_xgboost': grid_results, 'metriques_test': metrics,
               'matrice': confusion_matrix(y_test, predictions, labels=[0, 1]).tolist(),
               'test_labels': y_test.tolist(), 'test_scores': scores.tolist(),
               'importance': [{'variable': name, 'moyenne': float(mean), 'ecart_type': float(std)}
@@ -118,6 +152,11 @@ def train():
     joblib.dump(bundle, MODEL_PATH)
     REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print('Modèle :', winner['modele'], '| seuil :', round(threshold, 4))
+    print(f"GridSearchCV : {grid_results['combinaisons']} combinaisons × {grid_results['plis']} plis")
+    print('Hyperparamètres retenus :', winner['parametres'])
+    print(f"F2 entraînement : {winner['f2_train']:.3f} | F2 CV : {winner['f2_cv']:.3f} "
+          f"± {winner['std_f2_cv']:.3f} | F2 test : {metrics['f2']:.3f}")
+    print('Matrice de confusion (VN, FP, FN, VP) :', confusion_matrix(y_test, predictions, labels=[0, 1]).ravel())
     print('Test final :', metrics)
     return report
 

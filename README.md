@@ -20,8 +20,8 @@ python3 -m venv .venv
 ```
 
 ## Entraînement et tests
-Un modèle et son rapport sont fournis. Ils sont chargés au démarrage, sans apprentissage.
-Si le CSV ou la version de scikit-learn change, réentraîner dans le même environnement que Streamlit :
+Un modèle XGBoost et son rapport sont fournis. Ils sont chargés au démarrage, sans apprentissage.
+Si le CSV ou la version de scikit-learn ou de XGBoost change, réentraîner dans le même environnement que Streamlit :
 ```powershell
 .\.venv\Scripts\python.exe -m src.train
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
@@ -32,7 +32,7 @@ Le temps dépend du processeur ; quelques dizaines de secondes à quelques minut
 ## Parcours de démonstration
 1. Présentation : objectif, protocole et limites.
 2. Données : exploration du jeu d'entraînement.
-3. Performances : comparaison CV, seuil et test final.
+3. Performances : optimisation de XGBoost, classement des configurations, seuil et test final.
 4. Détection : formulaire ou CSV ; téléchargement des résultats.
 5. Conclusion : portée réelle des résultats et questions pour l'oral.
 
@@ -49,7 +49,7 @@ Le temps dépend du processeur ; quelques dizaines de secondes à quelques minut
 ## Données et limites
 944 observations initiales ; 1 doublon exact supprimé. 9 capteurs et cible `fail`.
 Entraînement ~60 % avec CV 5 plis ; validation ~20 % pour le seuil ; test ~20 %.
-Le modèle est choisi selon F2 CV ; le seuil selon F2 validation. Le test n'est pas utilisé pour ces choix.
+GridSearchCV évalue 432 configurations XGBoost sur cinq plis. Le F2 moyen en validation croisée détermine les hyperparamètres, puis le F2 sur le jeu de validation dédié détermine le seuil d’alerte. Le jeu de test sert à l’évaluation finale.
 Les scores ne sont pas calibrés. Sans dates ni identifiants, pas de démonstration d'anticipation temporelle ni d'indépendance par machine. Les unités et encodages sont à clarifier.
 Les résultats du test ont été consultés : de nouvelles optimisations guidées par ces résultats nécessiteront une nouvelle évaluation indépendante.
 

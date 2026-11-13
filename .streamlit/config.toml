@@ -1,8 +1,23 @@
 [theme]
-primaryColor = "#167a96"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f0f5f7"
-textColor = "#183443"
+base = "dark"
+primaryColor = "#6CDDD0"
+backgroundColor = "#0B1629"
+secondaryBackgroundColor = "#15263D"
+textColor = "#EDF4FF"
+borderColor = "#38506E"
+dataframeHeaderBackgroundColor = "#15263D"
+chartCategoricalColors = ["#6CDDD0", "#8AB8F2", "#F4B66E", "#92C99F", "#C8A7EB"]
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+showWidgetBorder = true
 font = "sans serif"
+
+[theme.sidebar]
+backgroundColor = "#091223"
+secondaryBackgroundColor = "#192A41"
+textColor = "#EAF5F7"
+primaryColor = "#82D7D9"
+borderColor = "#324866"
+
 [server]
 maxUploadSize = 5

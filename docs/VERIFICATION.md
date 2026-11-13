@@ -1,6 +1,6 @@
 # Vérifications de la version livrée
 
-Environnement testé : Python 3.12.14. Versions figées dans requirements.txt.
+Environnement testé : Python 3.14 et scikit-learn 1.8.0 dans un environnement de test isolé.
 Commande : `python -m pytest -q` — **7 tests réussis**.
 
 - Navigation des cinq pages via Streamlit AppTest.
@@ -12,7 +12,7 @@ Commande : `python -m pytest -q` — **7 tests réussis**.
 - Détection des entrées hors plage.
 - Tests hérités exécutés dans une base SQLite temporaire.
 
-L’entraînement complet a été exécuté : Random Forest retenue, seuil 0,3037802213.
-Test : 189 observations, 78 vrais positifs, 1 faux négatif, 18 faux positifs, 92 vrais négatifs.
+L’entraînement complet a été exécuté : XGBoost retenu après 432 configurations sur cinq plis, seuil 0,0900.
+Test : 189 observations, 79 vrais positifs, 0 faux négatif, 30 faux positifs, 80 vrais négatifs.
 Les tests Streamlit simulent les interactions ; aucune publication externe n’a été effectuée.
 Le transfert du fichier via le widget de navigateur et le rendu dans un navigateur Windows n’ont pas été vérifiés manuellement.

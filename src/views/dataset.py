@@ -19,14 +19,14 @@ def load_view(data, bundle, report):
         st.bar_chart(train['fail'].value_counts().rename(index={0: 'Sans panne', 1: 'Panne'}))
     with right:
         variable = st.selectbox('Capteur à explorer', FEATURES)
-        fig, ax = plt.subplots(figsize=(6, 3))
+        fig, ax = plt.subplots(figsize=(6, 3.8))
         sns.histplot(data=train, x=variable, hue='fail', bins=15, element='step', ax=ax)
         ax.set_title('Distribution selon la classe')
-        st.pyplot(fig)
+        st.pyplot(fig, width=650, alt='Distribution du capteur selon la classe')
         plt.close(fig)  # Libérer la figure après chaque interaction.
     st.subheader('Corrélations')
     fig, ax = plt.subplots(figsize=(10, 6))
-    sns.heatmap(train.corr(), annot=True, fmt='.2f', cmap='vlag', center=0, ax=ax)
-    st.pyplot(fig)
+    sns.heatmap(train.corr(), annot=True, annot_kws={'size': 12}, fmt='.2f', cmap='vlag', center=0, ax=ax)
+    st.pyplot(fig, width=1000, alt='Matrice des corrélations entre les variables')
     plt.close(fig)
     st.caption('Une corrélation décrit une association ; elle ne démontre pas une cause de panne.')
