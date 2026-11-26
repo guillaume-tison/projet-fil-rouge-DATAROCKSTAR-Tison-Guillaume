@@ -61,3 +61,34 @@ Ne pas publier `data/users.db` ni `session.json`. Le ZIP livré exclut ces donn�
 Les anciens tests de base de données ont été rendus indépendants du fichier utilisateur.
 Aucune connexion à MLflow n'a été ajoutée dans cette version centrée sur la détection.
 Ne jamais charger un modèle joblib reçu d'une source non fiable.
+
+## Import de CSV et versions de modèles
+
+La page **Détection** conserve l’analyse par lot des neuf mesures, avec export des scores
+et explication SHAP de la ligne choisie. La cible fail reste facultative pour prédire.
+
+Dans **Entraînement et modèles**, choisir un dossier de CSV ou saisir son chemin local,
+puis contrôler les fichiers. Les neuf capteurs numériques finis et la cible fail (0 ou 1)
+sont nécessaires à l’enrichissement. Le rapport téléchargeable précise les fichiers et
+les lignes rejetés. Le bouton d’enrichissement valide les observations acceptées dans
+la base cumulative SQLite, initialisée avec les données existantes. Un nouvel import
+des mêmes mesures est sans effet. Une cible contradictoire est rejetée.
+
+Le bouton d’entraînement lance un processus Python indépendant, avec la même grille
+XGBoost de 432 configurations et cinq plis. Les prédictions continuent d’utiliser la
+version active. Les observations nouvelles rejoignent uniquement l’apprentissage.
+Les observations de validation et de test du rapport initial restent figées.
+Le seuil est réglé sur validation. Le candidat et la référence active au lancement
+sont évalués sur les mêmes observations de test avec leurs seuils respectifs.
+
+Le test historique a déjà été consulté. Les comparaisons successives décrivent ses
+résultats et nécessitent un nouveau jeu réservé pour une validation indépendante.
+
+Chaque version contient son modèle, son seuil, son rapport et ses données propres.
+Le bouton d’activation choisit explicitement la version utilisée pour prédire et
+expliquer avec SHAP. Une version antérieure peut être réactivée.
+La base persistante est dans data/model_lifecycle.sqlite et les versions dans
+artifacts/versions. Ces fichiers générés sont exclus de Git. Sauvegarder ces deux
+emplacements ensemble pour conserver la base et l’historique.
+Le script CLI src.train conserve son rôle d’export initial. Pour enrichir et gérer
+les versions actives, utiliser la page dédiée de Streamlit.

@@ -19,7 +19,8 @@ def load_view(data, bundle, report):
     fig, ax = plt.subplots(figsize=(6, 4.5))
     import numpy as np
     ConfusionMatrixDisplay(np.array(matrix), display_labels=['Sans panne', 'Panne']).plot(ax=ax, cmap='Blues', colorbar=False)
-    st.pyplot(fig, width=640, alt='Matrice de confusion sur le jeu de test')
+    with st.container(horizontal_alignment='center'):
+        st.pyplot(fig, width=640, alt='Matrice de confusion sur le jeu de test')
     plt.close(fig)
     st.subheader('Comparaison sur l’entraînement par validation croisée')
     comparison = pd.DataFrame(report['comparaison']).set_index('modele')

@@ -5,3 +5,6 @@ __pycache__/
 .ipynb_checkpoints/
 data/users.db
 session.json
+
+data/model_lifecycle.sqlite*
+artifacts/versions/

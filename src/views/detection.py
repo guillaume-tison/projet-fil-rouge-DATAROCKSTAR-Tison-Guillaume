@@ -4,6 +4,7 @@ import streamlit as st
 from src.controllers.failure_controller import detect
 from src.models.failure import FEATURES, DESCRIPTIONS, read_prediction_csv
 from src.views.explainability import show_global, show_local
+from src.views.maintenance import show_maintenance
 
 
 def show_results(frame, bundle):
@@ -25,6 +26,7 @@ def show_results(frame, bundle):
     row = 1
     if len(results) > 1:
         row = st.number_input('Ligne du CSV à expliquer', min_value=1, max_value=len(results), step=1)
+    results['version_modele'] = bundle.get('version_id', 'initial')
     with st.expander('Détail des mesures et export CSV'):
         st.dataframe(results, width='stretch')
         st.download_button(
@@ -46,6 +48,7 @@ def load_view(data, bundle, report):
     inputs, results = st.columns([5, 7], gap='medium')
     with inputs, st.container(border=True):
         st.subheader('Mesures des capteurs')
+        st.caption('Analyser un CSV pour prédire un lot, ou saisir une observation.')
         mode = st.radio('Mode de saisie', ['Une observation', 'Importer un CSV'], horizontal=True)
         frame = _manual_frame(bundle) if mode == 'Une observation' else _uploaded_frame(bundle)
     selected_result = None
@@ -62,6 +65,7 @@ def load_view(data, bundle, report):
             except ValueError as error:
                 st.error(str(error))
     if selected_result is not None:
+        show_maintenance(float(selected_result.iloc[0]["score_panne"]))
         with st.container(border=True):
             show_local(selected_result, bundle, background)
     st.divider()

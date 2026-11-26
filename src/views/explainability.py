@@ -2,6 +2,8 @@
 from threading import Lock
 
 import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
+from matplotlib.ticker import PercentFormatter
 import numpy as np
 import streamlit as st
 
@@ -12,7 +14,7 @@ _plot_lock = Lock()
 
 
 def _show_plot(plot, explanation, alt):
-    # Le waterfall de SHAP utilise la figure pyplot courante.
+    # Le beeswarm SHAP utilise la figure pyplot courante.
     with _plot_lock:
         figure = plt.figure()
         try:
@@ -25,6 +27,39 @@ def _show_plot(plot, explanation, alt):
             plt.close(figure)
 
 
+def _waterfall_figure(explanation):
+    # Les contributions SHAP déplacent le score de référence jusqu’au score prédit.
+    order = np.argsort(-np.abs(explanation.values), kind='stable')
+    contributions = explanation.values[order]
+    scores = np.r_[explanation.base_values, explanation.base_values + np.cumsum(contributions)]
+    labels = [f'{explanation.feature_names[i]} = {explanation.data[i]:g}' for i in order]
+
+    figure = Figure(figsize=(9, 5.2), facecolor='white', layout='constrained')
+    axes = figure.subplots()
+    rows = np.arange(len(order))
+    colors = np.where(contributions >= 0, '#AE2847', '#1E6396')
+    axes.barh(rows, contributions, left=scores[:-1], color=colors, height=0.55)
+    axes.vlines(scores[1:-1], rows[:-1] + 0.275, rows[1:] - 0.275,
+                color='#7E8B96', linewidth=1, linestyles='dotted')
+    axes.axvline(scores[0], color='#647587', linestyle='--', linewidth=1)
+    axes.axvline(scores[-1], color='#162E3A', linestyle='-', linewidth=1)
+
+    for row, delta, score, color in zip(rows, contributions, scores[1:], colors):
+        offset = 6 if delta >= 0 else -6
+        label = f'{100 * delta:+.1f} pts' if delta else '0,0 pt'
+        axes.annotate(label, (score, row), xytext=(offset, 0), textcoords='offset points',
+                      va='center', ha='left' if delta >= 0 else 'right', color=color, fontsize=11)
+
+    axes.set_yticks(rows, labels)
+    axes.invert_yaxis()
+    axes.xaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
+    axes.set_xlabel('Score de panne')
+    axes.tick_params(labelsize=11)
+    axes.spines[['top', 'right', 'left']].set_visible(False)
+    axes.margins(x=0.2)
+    return figure
+
+
 @st.cache_data(max_entries=4, show_spinner='Calcul des contributions SHAP sur le jeu de validation…')
 def _global_explanation(validation, background, model_version, _bundle):
     return explain_scores(validation, _bundle, background)
@@ -33,15 +68,16 @@ def _global_explanation(validation, background, model_version, _bundle):
 def show_local(result, bundle, background):
     st.subheader('Explication de la prédiction · SHAP waterfall')
     try:
-        import shap
-
         explanation = explain_scores(result, bundle, background)[0]
         st.caption(
             f'Score expliqué : {result.iloc[0]["score_panne"]:.1%}. '
             f'Score moyen sur l’échantillon de référence : {explanation.base_values:.1%}. '
             'Les barres rouges augmentent le score de panne et les bleues le réduisent.'
         )
-        _show_plot(shap.plots.waterfall, explanation, 'Contributions des capteurs au score de cette observation')
+        with _plot_lock:
+            with st.container(horizontal_alignment='center'):
+                st.pyplot(_waterfall_figure(explanation), width=1000,
+                          alt='Contributions des capteurs au score de cette observation')
     except ImportError:
         st.warning('Explication indisponible. Installez les dépendances du projet avec pip install -r requirements.txt.')
     except ValueError as error:
@@ -55,7 +91,7 @@ def show_global(validation, bundle, background):
     try:
         import shap
 
-        version = MODEL_PATH.stat().st_mtime_ns
+        version = bundle.get('version_id') or MODEL_PATH.stat().st_mtime_ns
         explanation = _global_explanation(validation, background, version, bundle)
         st.caption(
             f'{len(validation)} observations du jeu de validation. Chaque point représente une mesure. '

@@ -27,6 +27,7 @@ def load_view(data, bundle, report):
     st.subheader('Corrélations')
     fig, ax = plt.subplots(figsize=(10, 6))
     sns.heatmap(train.corr(), annot=True, annot_kws={'size': 12}, fmt='.2f', cmap='vlag', center=0, ax=ax)
-    st.pyplot(fig, width=1000, alt='Matrice des corrélations entre les variables')
+    with st.container(horizontal_alignment='center'):
+        st.pyplot(fig, width=1000, alt='Matrice des corrélations entre les variables')
     plt.close(fig)
     st.caption('Une corrélation décrit une association ; elle ne démontre pas une cause de panne.')

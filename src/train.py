@@ -1,11 +1,12 @@
 """Entraîner hors de l'application : python -m src.train.
 
 Protocole : 60 % apprentissage (CV 5 plis), 20 % choix du seuil, 20 % test final.
-Une interaction Streamlit ne déclenche jamais ce script.
+La page de gestion lance cette logique dans un processus dédié après une demande explicite.
 """
 import hashlib
 import json
 import platform
+from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
@@ -42,17 +43,29 @@ XGBOOST_GRID = {
 }
 
 
-def train():
+def train(data=None, split=None, output_dir=None, xgboost_only=False, progress=None):
     """Comparer les modèles, figer le seuil, évaluer puis sauvegarder les résultats."""
-    data = load_dataset()
+    data = load_dataset() if data is None else data
     X, y = data[FEATURES], data['fail']  # Exclure la réponse des variables explicatives.
-    X_dev, X_test, y_dev, y_test = train_test_split(
-        X, y, test_size=0.20, stratify=y, random_state=SEED)
-    X_train, X_val, y_train, y_val = train_test_split(
-        X_dev, y_dev, test_size=0.25, stratify=y_dev, random_state=SEED)
-    # Les indices permettent de reproduire l'exploration sans consulter le test.
-    split = {'train': X_train.index.tolist(), 'validation': X_val.index.tolist(),
-             'test': X_test.index.tolist()}
+    if split is None:
+        X_dev, X_test, y_dev, y_test = train_test_split(
+            X, y, test_size=0.20, stratify=y, random_state=SEED)
+        X_train, X_val, y_train, y_val = train_test_split(
+            X_dev, y_dev, test_size=0.25, stratify=y_dev, random_state=SEED)
+        split = {'train': X_train.index.tolist(), 'validation': X_val.index.tolist(),
+                 'test': X_test.index.tolist()}
+    else:
+        sets = [set(split[name]) for name in ('train', 'validation', 'test')]
+        if any(sets[i] & sets[j] for i in range(3) for j in range(i)):
+            raise ValueError('Les sous-ensembles se recouvrent.')
+        if set.union(*sets) != set(data.index):
+            raise ValueError('Découpage incomplet.')
+        if data.groupby(FEATURES)['fail'].nunique().gt(1).any() or data.duplicated(FEATURES).any():
+            raise ValueError('Mesures répétées dans le découpage.')
+        X_train, X_val, X_test = [X.loc[split[name]] for name in ('train', 'validation', 'test')]
+        y_train, y_val, y_test = [y.loc[split[name]] for name in ('train', 'validation', 'test')]
+    if progress:
+        progress('GridSearchCV XGBoost sur les données d’apprentissage.')
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
     scoring = {
         'f2': make_scorer(fbeta_score, beta=2, zero_division=0),
@@ -72,6 +85,8 @@ def train():
             GradientBoostingClassifier(random_state=SEED),
             {'n_estimators': [80, 150], 'learning_rate': [0.05, 0.1], 'max_depth': [1, 2]}),
     }
+    if xgboost_only:
+        configurations = {'XGBoost': configurations['XGBoost']}
     rows, searches = [], {}
     for name, (model, grid) in configurations.items():
         search = GridSearchCV(model, grid, scoring=scoring, refit='f2', cv=cv,
@@ -99,17 +114,19 @@ def train():
         'grille': XGBOOST_GRID,
         'top': [
             {
-                **row.params,
-                'rang': int(row.rank_test_f2),
-                'f2_cv': float(row.mean_test_f2),
-                'std_f2_cv': float(row.std_test_f2),
-                'f2_train': float(row.mean_train_f2),
-                'rappel_cv': float(row.mean_test_rappel),
-                'precision_cv': float(row.mean_test_precision),
+                **row['params'],
+                'rang': int(row['rank_test_f2']),
+                'f2_cv': float(row['mean_test_f2']),
+                'std_f2_cv': float(row['std_test_f2']),
+                'f2_train': float(row['mean_train_f2']),
+                'rappel_cv': float(row['mean_test_rappel']),
+                'precision_cv': float(row['mean_test_precision']),
             }
-            for row in best_candidates.itertuples()
+            for row in best_candidates.to_dict('records')
         ],
     }
+    if progress:
+        progress('Réglage du seuil sur validation puis évaluation sur le test réservé.')
     positive_column = list(model.classes_).index(1)
     validation_scores = model.predict_proba(X_val)[:, positive_column]
     threshold_rows = []
@@ -135,7 +152,13 @@ def train():
                                         n_repeats=20, random_state=SEED, n_jobs=1)
     ranges = {name: {'min': float(X_train[name].min()), 'max': float(X_train[name].max()),
                      'median': float(X_train[name].median())} for name in FEATURES}
-    checksum = hashlib.sha256(DATA_PATH.read_bytes()).hexdigest()  # Lier les résultats au CSV exact.
+    data_path, model_path, report_path = DATA_PATH, MODEL_PATH, REPORT_PATH
+    if output_dir is not None:
+        output_dir = Path(output_dir)
+        data_path = output_dir / 'data.csv'
+        model_path = output_dir / 'model.joblib'
+        report_path = output_dir / 'report.json'
+    checksum = hashlib.sha256(data_path.read_bytes()).hexdigest()  # Lier les résultats au CSV exact.
     bundle = {'modele': model, 'nom_modele': winner['modele'], 'seuil': threshold,
               'variables': FEATURES, 'plages': ranges, 'version_sklearn': sklearn.__version__,
               'data_sha256': checksum}
@@ -148,9 +171,9 @@ def train():
               'importance': [{'variable': name, 'moyenne': float(mean), 'ecart_type': float(std)}
                              for name, mean, std in zip(FEATURES, importance.importances_mean,
                                                         importance.importances_std)]}
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(bundle, MODEL_PATH)
-    REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    model_path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(bundle, model_path)
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print('Modèle :', winner['modele'], '| seuil :', round(threshold, 4))
     print(f"GridSearchCV : {grid_results['combinaisons']} combinaisons × {grid_results['plis']} plis")
     print('Hyperparamètres retenus :', winner['parametres'])
