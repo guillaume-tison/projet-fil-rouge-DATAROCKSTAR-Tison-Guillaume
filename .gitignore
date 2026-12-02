@@ -8,3 +8,5 @@ session.json
 
 data/model_lifecycle.sqlite*
 artifacts/versions/
+
+.streamlit/secrets.toml
