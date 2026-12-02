@@ -46,7 +46,7 @@ def load_view(data, bundle, report):
             st.write('Grille complète', grid['grille'])
     st.subheader('Seuil choisi sur validation')
     st.line_chart(pd.DataFrame(report['seuils_validation']).set_index('seuil')[['rappel', 'precision', 'f2']])
-    st.write(f'Seuil figé : **{report["seuil"]:.4f}**. Il maximise F2 sur la validation.')
+    st.write('Le seuil du modèle maximise F2 sur la validation.')
     with st.expander('Courbes ROC et précision-rappel — test final'):
         left, right = st.columns(2)
         for panel, display, label in [

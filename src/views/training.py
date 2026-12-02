@@ -103,7 +103,7 @@ def _training_status():
     )
     directory = version_directory(selected)
     report = json.loads((directory / 'report.json').read_text(encoding='utf-8'))
-    st.write(f"Créée le {versions[selected]['created']} · Modèle {report['modele']} · seuil {report['seuil']:.1%}")
+    st.write(f"Créée le {versions[selected]['created']} · Modèle {report['modele']}")
     st.dataframe(pd.DataFrame([report['metriques_test']]), hide_index=True)
     if 'comparison_versions' in report:
         st.write('Comparaison sur les mêmes observations test')
