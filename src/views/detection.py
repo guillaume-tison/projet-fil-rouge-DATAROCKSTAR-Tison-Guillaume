@@ -46,9 +46,9 @@ def load_view(data, bundle, report):
     training = data.loc[split['train'], FEATURES]
     background = training.sample(n=min(100, len(training)), random_state=report['seed'])
     st.title(tr('Console de détection', 'Failure detection console'))
-    caption = tr('{model} · 9 capteurs · Seuil d’alerte {threshold:.1%}',
-                 '{model} · 9 sensors · Alert threshold {threshold:.1%}')
-    st.caption(caption.format(model=bundle['nom_modele'], threshold=bundle['seuil']))
+    caption = tr('{model} · 9 capteurs',
+                 '{model} · 9 sensors')
+    st.caption(caption.format(model=bundle['nom_modele']))
     st.divider()
     inputs, results = st.columns([5, 7], gap='medium')
     with inputs, st.container(border=True):

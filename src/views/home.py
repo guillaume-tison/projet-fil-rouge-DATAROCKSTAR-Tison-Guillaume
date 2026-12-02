@@ -11,7 +11,7 @@ def load_view(data, bundle, report):
     third.metric('Modèle retenu', bundle['nom_modele'])
     st.subheader('De la mesure à la décision')
     st.markdown('1. Saisir les mesures ou importer un CSV.\n2. Calculer un score de panne.\n3. Comparer ce score au seuil fixé sur validation.')
-    st.info('Le seuil retenu est de {:.1%}. Une absence d’alerte ne garantit pas une absence de panne.'.format(bundle['seuil']))
+    st.info('Une absence d’alerte ne garantit pas une absence de panne.')
     st.subheader('Un protocole en trois ensembles')
     st.table({'Ensemble': ['Entraînement', 'Validation', 'Test final'],
               'Observations': [len(report['split'][key]) for key in ['train', 'validation', 'test']],
