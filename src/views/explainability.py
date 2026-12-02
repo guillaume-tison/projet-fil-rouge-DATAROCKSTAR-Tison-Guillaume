@@ -7,6 +7,8 @@ from matplotlib.ticker import PercentFormatter
 import numpy as np
 import streamlit as st
 
+from src.views.language import tr
+
 from src.models.explainability import explain_scores
 from src.models.failure import DESCRIPTIONS, FEATURES, MODEL_PATH
 
@@ -66,7 +68,7 @@ def _global_explanation(validation, background, model_version, _bundle):
 
 
 def show_local(result, bundle, background):
-    st.subheader('Explication de la prédiction · SHAP waterfall')
+    st.subheader(tr('Explication de la prédiction · SHAP waterfall', 'Prediction explanation · SHAP waterfall'))
     try:
         explanation = explain_scores(result, bundle, background)[0]
         st.caption(
@@ -77,17 +79,17 @@ def show_local(result, bundle, background):
         with _plot_lock:
             with st.container(horizontal_alignment='center'):
                 st.pyplot(_waterfall_figure(explanation), width=1000,
-                          alt='Contributions des capteurs au score de cette observation')
+                          alt=tr('Contributions des capteurs au score de cette observation', "Sensor contributions to this observation's score"))
     except ImportError:
-        st.warning('Explication indisponible. Installez les dépendances du projet avec pip install -r requirements.txt.')
+        st.warning(tr('Explication indisponible. Installez les dépendances du projet avec pip install -r requirements.txt.', 'Explanation unavailable. Install the project dependencies with pip install -r requirements.txt.'))
     except ValueError as error:
         st.warning(str(error))
 
 
 def show_global(validation, bundle, background):
-    if not st.toggle('Afficher les facteurs de panne selon le modèle'):
+    if not st.toggle(tr('Afficher les facteurs de panne selon le modèle', "Show the model's failure factors")):
         return
-    st.subheader('Importance globale des capteurs · SHAP beeswarm')
+    st.subheader(tr('Importance globale des capteurs · SHAP beeswarm', 'Global sensor importance · SHAP beeswarm'))
     try:
         import shap
 
@@ -98,16 +100,16 @@ def show_global(validation, bundle, background):
             'Le rouge indique une valeur de capteur élevée et le bleu une valeur faible. '
             'À droite de zéro, la contribution augmente le score de panne.'
         )
-        _show_plot(shap.plots.beeswarm, explanation, 'Distribution des contributions SHAP par capteur')
+        _show_plot(shap.plots.beeswarm, explanation, tr('Distribution des contributions SHAP par capteur', 'Distribution of SHAP contributions by sensor'))
     except ImportError:
-        st.warning('Explication indisponible. Installez les dépendances du projet avec pip install -r requirements.txt.')
+        st.warning(tr('Explication indisponible. Installez les dépendances du projet avec pip install -r requirements.txt.', 'Explanation unavailable. Install the project dependencies with pip install -r requirements.txt.'))
         return
     except ValueError as error:
         st.warning(str(error))
         return
 
     importance = np.abs(explanation.values).mean(axis=0)
-    st.markdown('**Les capteurs qui influencent le plus le score**')
+    st.markdown(tr('**Les capteurs qui influencent le plus le score**', '**Sensors with the greatest influence on the score**'))
     for index in np.argsort(-importance, kind='stable')[:3]:
         name = FEATURES[index]
         values = validation[name]
@@ -125,5 +127,4 @@ def show_global(validation, bundle, background):
             f'- **{name}** ({DESCRIPTIONS[name]}) · '
             f'amplitude moyenne de {100 * importance[index]:.1f} points de score.{detail}'
         )
-    st.caption('Ces tendances décrivent les associations apprises par le modèle. '
-               'La cause physique d’une panne doit être confirmée par un diagnostic.')
+    st.caption(tr('Ces tendances décrivent les associations apprises par le modèle. La cause physique d’une panne doit être confirmée par un diagnostic.', 'These trends describe associations learned by the model. A diagnosis is needed to confirm the physical cause of failure.'))
