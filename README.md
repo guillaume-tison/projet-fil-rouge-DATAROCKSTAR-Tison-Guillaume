@@ -1,6 +1,10 @@
 # Détection de panne — Guillaume Tison
 Application Streamlit commentée, intégrée à la structure MVC du projet fil rouge.
 
+## Démo en ligne
+
+[Tester l’application sur Streamlit](https://projet-fil-rouge-datarockstar-tison-guillaume-lahknfzmcbk2pjjb.streamlit.app/)
+
 ## Démarrage sous Windows / VS Code
 Ouvrir **le dossier extrait contenant main.py** dans VS Code, puis son terminal.
 ```powershell
